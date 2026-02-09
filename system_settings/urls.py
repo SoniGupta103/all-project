@@ -1,8 +1,12 @@
-# system_settings/urls.py
 from django.urls import path
-from .views import SystemSecurityConfigurationView, NotificationEmailConfigurationView
+from .views import (
+    SystemSecurityConfigurationView,
+    NotificationEmailConfigurationView,
+    LoanConfigurationView,
+)
 
 urlpatterns = [
-    path("system-security/", SystemSecurityConfigurationView.as_view(), name="system-security"),
-    path("notifications-email/", NotificationEmailConfigurationView.as_view(), name="notifications-email"),
+    path("system-security/", SystemSecurityConfigurationView.as_view()),
+    path("notifications-email/", NotificationEmailConfigurationView.as_view()),
+    path("loan-configuration/", LoanConfigurationView.as_view()),  # ✅ FIXED
 ]
