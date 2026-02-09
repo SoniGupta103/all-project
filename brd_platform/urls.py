@@ -46,7 +46,7 @@ urlpatterns = [
     path("api/v1/third_party/", include("partners.urls")),
     path("api/v1/role/", include("role.urls")),
     path("api/v1/product/", include("product.urls")),
-    path("api/v1/engine/", include("engine.urls")),
+    path("api/v1/rules/", include("engine.urls")),
     path("api/v1/internal/", include("internal.urls")),
     path("api/v1/subscriptions/", include("subscriptions.urls")),
     path("api/v1/businesses/", include("businesses.urls")),
