@@ -1,13 +1,12 @@
 from django.db import models
 from django.core.exceptions import ValidationError
-from datetime import date, time
-import calendar
+from datetime import date
 
 
 # =====================================================
 # 1. Financial Year
 # =====================================================
-class FinancialYear(models.Model):
+class ManageFinancialYear(models.Model):
     STATUS_CHOICES = (
         ("active", "Active"),
         ("inactive", "Inactive"),
@@ -16,22 +15,22 @@ class FinancialYear(models.Model):
     name = models.CharField(max_length=20, unique=True)
     start_date = models.DateField()
     end_date = models.DateField()
-    status = models.CharField(
-        max_length=10, choices=STATUS_CHOICES, default="inactive"
-    )
-
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="inactive")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-start_date"]
 
     def clean(self):
-        if not (self.start_date.month == 4 and self.start_date.day == 1):
+        if self.start_date.month != 4 or self.start_date.day != 1:
             raise ValidationError("Financial year must start on April 1")
-        if not (self.end_date.month == 3 and self.end_date.day == 31):
+        if self.end_date.month != 3 or self.end_date.day != 31:
             raise ValidationError("Financial year must end on March 31")
+        if self.start_date.year + 1 != self.end_date.year:
+            raise ValidationError("Financial year must span exactly one year")
 
     def save(self, *args, **kwargs):
+        self.full_clean()
         self.name = f"FY {self.start_date.year}-{str(self.end_date.year)[-2:]}"
         super().save(*args, **kwargs)
 
@@ -40,16 +39,16 @@ class FinancialYear(models.Model):
 
 
 # =====================================================
-# 2. Assessment Year (Linked to Financial Year)
+# 2. Assessment Year
 # =====================================================
-class AssessmentYear(models.Model):
+class ManageAssessmentYear(models.Model):
     STATUS_CHOICES = (
         ("active", "Active"),
         ("inactive", "Inactive"),
     )
 
     financial_year = models.OneToOneField(
-        FinancialYear,
+        ManageFinancialYear,
         on_delete=models.CASCADE,
         related_name="assessment_year"
     )
@@ -57,13 +56,9 @@ class AssessmentYear(models.Model):
     name = models.CharField(max_length=20, unique=True)
     start_date = models.DateField()
     end_date = models.DateField()
-    status = models.CharField(
-        max_length=10, choices=STATUS_CHOICES, default="inactive"
-    )
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="inactive")
 
-    # =============================
-    # Configuration Settings
-    # =============================
+    # Configuration
     financial_eligibility_years = models.PositiveIntegerField(default=3)
     document_compliance_required = models.BooleanField(default=True)
     credit_assessment_enabled = models.BooleanField(default=True)
@@ -74,34 +69,32 @@ class AssessmentYear(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def clean(self):
-        # Start date must be 1st April of next year after FY
-        if not (self.start_date.month == 4 and self.start_date.day == 1):
-            raise ValidationError("Assessment Year must start on April 1")
+        fy = self.financial_year
 
-        # End date must be 31st March
-        if not (self.end_date.month == 3 and self.end_date.day == 31):
+        expected_start = date(fy.start_date.year + 1, 4, 1)
+        expected_end = date(fy.start_date.year + 2, 3, 31)
+
+        if self.start_date != expected_start:
+            raise ValidationError("Assessment Year must start on April 1 following FY")
+        if self.end_date != expected_end:
             raise ValidationError("Assessment Year must end on March 31")
 
     def save(self, *args, **kwargs):
         fy = self.financial_year
-
-        # Auto-calculate dates
         self.start_date = date(fy.start_date.year + 1, 4, 1)
         self.end_date = date(fy.start_date.year + 2, 3, 31)
-
-        # Auto-generate AY name
         self.name = f"AY {fy.start_date.year + 1}-{str(fy.start_date.year + 2)[-2:]}"
+        self.full_clean()
         super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name
 
 
-
 # =====================================================
 # 3. Reporting Period
 # =====================================================
-class ReportingPeriod(models.Model):
+class ManageReportingPeriod(models.Model):
     name = models.CharField(max_length=50)
     start_date = models.DateField()
     end_date = models.DateField()
@@ -110,6 +103,10 @@ class ReportingPeriod(models.Model):
         if self.start_date >= self.end_date:
             raise ValidationError("End date must be after start date")
 
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.name
 
@@ -117,9 +114,9 @@ class ReportingPeriod(models.Model):
 # =====================================================
 # 4. Holidays
 # =====================================================
-class Holiday(models.Model):
-    date = models.DateField(unique=True)
+class ManageHoliday(models.Model):
     title = models.CharField(max_length=100)
+    date = models.DateField(unique=True)
 
     def __str__(self):
         return f"{self.title} ({self.date})"
@@ -128,7 +125,7 @@ class Holiday(models.Model):
 # =====================================================
 # 5. Working Days
 # =====================================================
-class WorkingDay(models.Model):
+class ManageWorkingDay(models.Model):
     DAY_CHOICES = (
         ("mon", "Monday"),
         ("tue", "Tuesday"),
@@ -149,13 +146,17 @@ class WorkingDay(models.Model):
 # =====================================================
 # 6. Working Hours
 # =====================================================
-class WorkingHour(models.Model):
+class ManageWorkingHour(models.Model):
     start_time = models.TimeField()
     end_time = models.TimeField()
 
     def clean(self):
         if self.start_time >= self.end_time:
             raise ValidationError("End time must be after start time")
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.start_time} - {self.end_time}"
@@ -164,10 +165,12 @@ class WorkingHour(models.Model):
 # =====================================================
 # 7. Overtime
 # =====================================================
-class Overtime(models.Model):
+class ManageOvertime(models.Model):
     enabled = models.BooleanField(default=False)
     rate_multiplier = models.DecimalField(
-        max_digits=5, decimal_places=2, help_text="Example: 1.5x, 2.0x"
+        max_digits=5,
+        decimal_places=2,
+        help_text="Example: 1.5 = 150%"
     )
 
     def __str__(self):

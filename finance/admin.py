@@ -1,23 +1,24 @@
 from django.contrib import admin
 from .models import (
-    FinancialYear,
-    AssessmentYear,
-    ReportingPeriod,
-    Holiday,
-    WorkingDay,
-    WorkingHour,
-    Overtime,
+    ManageFinancialYear,
+    ManageAssessmentYear,
+    ManageReportingPeriod,
+    ManageHoliday,
+    ManageWorkingDay,
+    ManageWorkingHour,
+    ManageOvertime,
 )
 
 
-@admin.register(FinancialYear)
+@admin.register(ManageFinancialYear)
 class FinancialYearAdmin(admin.ModelAdmin):
     list_display = ("name", "start_date", "end_date", "status")
     list_filter = ("status",)
     ordering = ("-start_date",)
+    search_fields = ("name",)
 
 
-@admin.register(AssessmentYear)
+@admin.register(ManageAssessmentYear)
 class AssessmentYearAdmin(admin.ModelAdmin):
     list_display = (
         "name",
@@ -28,30 +29,35 @@ class AssessmentYearAdmin(admin.ModelAdmin):
         "credit_assessment_enabled",
     )
     list_filter = ("status", "credit_assessment_enabled")
+    search_fields = ("name",)
+    autocomplete_fields = ("financial_year",)
 
 
-
-@admin.register(ReportingPeriod)
+@admin.register(ManageReportingPeriod)
 class ReportingPeriodAdmin(admin.ModelAdmin):
     list_display = ("name", "start_date", "end_date")
+    ordering = ("-start_date",)
+    search_fields = ("name",)
 
 
-@admin.register(Holiday)
+@admin.register(ManageHoliday)
 class HolidayAdmin(admin.ModelAdmin):
     list_display = ("date", "title")
     ordering = ("date",)
+    search_fields = ("title",)
 
 
-@admin.register(WorkingDay)
+@admin.register(ManageWorkingDay)
 class WorkingDayAdmin(admin.ModelAdmin):
     list_display = ("day", "is_working")
+    list_filter = ("is_working",)
 
 
-@admin.register(WorkingHour)
+@admin.register(ManageWorkingHour)
 class WorkingHourAdmin(admin.ModelAdmin):
     list_display = ("start_time", "end_time")
 
 
-@admin.register(Overtime)
+@admin.register(ManageOvertime)
 class OvertimeAdmin(admin.ModelAdmin):
     list_display = ("enabled", "rate_multiplier")

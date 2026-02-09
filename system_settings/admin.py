@@ -1,9 +1,23 @@
 # system_settings/admin.py
 from django.contrib import admin
 from .models import (
+    LoanConfiguration,
     SystemSecurityConfiguration,
     NotificationEmailConfiguration,
 )
+
+# ----------------------------
+# Loan Configuration
+# ----------------------------
+@admin.register(LoanConfiguration)
+class LoanConfigurationAdmin(admin.ModelAdmin):
+    list_display = (
+        "default_interest_rate",
+        "max_loan_amount",
+        "min_tenure_months",
+        "currency_symbol",
+    )
+
 
 # ----------------------------
 # System Security Configuration

@@ -52,17 +52,18 @@ def quarterly_view(fy):
 
 def monthly_view(fy):
     months = []
+
     start_year = fy.start_date.year
     end_year = fy.end_date.year
 
-    order = [
+    fiscal_months = [
         (start_year, 4), (start_year, 5), (start_year, 6),
         (start_year, 7), (start_year, 8), (start_year, 9),
         (start_year, 10), (start_year, 11), (start_year, 12),
         (end_year, 1), (end_year, 2), (end_year, 3),
     ]
 
-    for year, month in order:
+    for year, month in fiscal_months:
         last_day = calendar.monthrange(year, month)[1]
         months.append({
             "label": f"{calendar.month_abbr[month]} {year}",

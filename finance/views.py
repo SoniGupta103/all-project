@@ -3,13 +3,13 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from .models import (
-    FinancialYear,
-    AssessmentYear,
-    ReportingPeriod,
-    Holiday,
-    WorkingDay,
-    WorkingHour,
-    Overtime,
+    ManageFinancialYear,
+    ManageAssessmentYear,
+    ManageReportingPeriod,
+    ManageHoliday,
+    ManageWorkingDay,
+    ManageWorkingHour,
+    ManageOvertime,
 )
 from .serializers import (
     FinancialYearSerializer,
@@ -29,7 +29,7 @@ from .utils import (
 
 
 class FinancialYearViewSet(viewsets.ModelViewSet):
-    queryset = FinancialYear.objects.all()
+    queryset = ManageFinancialYear.objects.all()
     serializer_class = FinancialYearSerializer
 
     @action(detail=True, methods=["get"], url_path="view")
@@ -38,48 +38,51 @@ class FinancialYearViewSet(viewsets.ModelViewSet):
         mode = request.query_params.get("mode", "yearly")
 
         if mode == "yearly":
-            data = yearly_view(fy)
+            periods = yearly_view(fy)
         elif mode == "half-yearly":
-            data = half_yearly_view(fy)
+            periods = half_yearly_view(fy)
         elif mode == "quarterly":
-            data = quarterly_view(fy)
+            periods = quarterly_view(fy)
         elif mode == "monthly":
-            data = monthly_view(fy)
+            periods = monthly_view(fy)
         else:
-            return Response({"error": "Invalid mode"}, status=400)
+            return Response(
+                {"error": "Invalid mode. Use yearly | half-yearly | quarterly | monthly"},
+                status=400,
+            )
 
         return Response({
             "financial_year": fy.name,
             "view_mode": mode,
-            "periods": data,
+            "periods": periods,
         })
 
 
 class AssessmentYearViewSet(viewsets.ModelViewSet):
-    queryset = AssessmentYear.objects.all()
+    queryset = ManageAssessmentYear.objects.select_related("financial_year")
     serializer_class = AssessmentYearSerializer
 
 
 class ReportingPeriodViewSet(viewsets.ModelViewSet):
-    queryset = ReportingPeriod.objects.all()
+    queryset = ManageReportingPeriod.objects.all()
     serializer_class = ReportingPeriodSerializer
 
 
 class HolidayViewSet(viewsets.ModelViewSet):
-    queryset = Holiday.objects.all()
+    queryset = ManageHoliday.objects.all()
     serializer_class = HolidaySerializer
 
 
 class WorkingDayViewSet(viewsets.ModelViewSet):
-    queryset = WorkingDay.objects.all()
+    queryset = ManageWorkingDay.objects.all()
     serializer_class = WorkingDaySerializer
 
 
 class WorkingHourViewSet(viewsets.ModelViewSet):
-    queryset = WorkingHour.objects.all()
+    queryset = ManageWorkingHour.objects.all()
     serializer_class = WorkingHourSerializer
 
 
 class OvertimeViewSet(viewsets.ModelViewSet):
-    queryset = Overtime.objects.all()
+    queryset = ManageOvertime.objects.all()
     serializer_class = OvertimeSerializer
