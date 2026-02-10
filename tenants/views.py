@@ -17,7 +17,7 @@ from .models import (
 
 # SERIALIZERS
 from .serializers import (
-    TenantSerializer, BranchSerializer, TenantSignupSerializer,
+    TenantSerializer, BranchSerializer, TenantSignupSerializer, TenantTokenSerializer,
     FinancialYearSerializer, ReportingPeriodSerializer, HolidaySerializer,
     CategorySerializer, TenantRuleConfigSerializer,
     TenantCreateByMasterSerializer, InterestConfigSerializer,
@@ -49,24 +49,31 @@ class BaseTenantViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
+
         if user.is_superuser or getattr(user, 'role', '') == 'MASTER_ADMIN':
             return self.queryset.all()
+
         if hasattr(user, 'tenant') and user.tenant:
             return self.queryset.filter(tenant=user.tenant)
+
         return self.queryset.none()
 
     def perform_create(self, serializer):
         user = self.request.user
+
         if hasattr(user, 'tenant') and user.tenant:
             serializer.save(tenant=user.tenant)
             return
+
         if user.is_superuser or getattr(user, 'role', '') == 'MASTER_ADMIN':
-            tenant = Tenant.objects.first()
-            if not tenant:
-                raise ValidationError({"tenant": "No tenants exist in the system"})
-            serializer.save(tenant=tenant)
-            return
-        raise ValidationError({"tenant": "User is not linked to a tenant"})
+            raise ValidationError({
+                "tenant": "Tenant must be explicitly provided by master admin"
+            })
+
+        raise ValidationError({
+            "tenant": "User is not linked to a tenant"
+        })
+
 
 
 # -----------------------------
@@ -114,21 +121,82 @@ class BranchViewSet(viewsets.ModelViewSet):
 # -----------------------------
 # TENANT SIGNUP & CREATION
 # -----------------------------
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
+from rest_framework import status
+from django.contrib.auth import get_user_model
+User = get_user_model()
+
+
+from .models import Tenant, Subscription
+from .serializers import TenantSignupSerializer
+
 class TenantSignupView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
+        print("📩 SIGNUP PAYLOAD:", request.data)
+
         serializer = TenantSignupSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        user = serializer.save()
-        refresh = RefreshToken.for_user(user)
-        return Response({
-            "message": "Signup successful",
-            "tenant_id": str(user.tenant.tenant_id),
-            "email": user.email,
-            "access": str(refresh.access_token),
-            "refresh": str(refresh)
-        }, status=201)
+        if not serializer.is_valid():
+            print("❌ VALIDATION ERRORS:", serializer.errors)
+            return Response(serializer.errors, status=400)
+
+        data = serializer.validated_data
+
+        # 1️⃣ Create auth user
+        user = User.objects.create_user(
+            email=data["email"],
+            password=data["password"]
+        )
+
+
+        # subscription_type = data.get("subscription_type")
+
+        # subscription = Subscription.objects.filter(
+        # subscription_name__iexact=subscription_type
+        # ).first()
+
+        # if not subscription:
+        #     return Response(
+        #         {"subscription_type": "Invalid subscription type"},
+        #         status=status.HTTP_400_BAD_REQUEST
+        #     )
+
+
+
+        # 3️⃣ Create tenant
+        tenant = Tenant.objects.create(
+            name=data["name"],
+            email=data["email"],
+            phone=data["mobile_no"],
+            address=data["address"],
+            city=data["city"],
+            state=data["state"],
+            country=data["country"],
+            pincode=data["pincode"],
+            cin=data.get("cin"),
+            pan=data.get("pan"),
+            gstin=data.get("gstin"),
+            users_count=data.get("users_count"),
+            # subscription=None
+        )
+        
+
+        return Response(
+            {
+                "tenant_id": tenant.tenant_id,
+                "user_id": user.id,
+                "email": user.email,
+                "message": "Signup successful"
+            },
+            status=status.HTTP_201_CREATED
+        )
+        
+
+
+
 
 
 class TenantCreateByMasterView(APIView):
@@ -150,52 +218,55 @@ class TenantCreateByMasterView(APIView):
 # -----------------------------
 # JWT TOKEN VIEW
 # -----------------------------
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from django.contrib.auth import authenticate
-from rest_framework import serializers
+# from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+# from django.contrib.auth import authenticate
+# from rest_framework import serializers
 
-class TenantTokenSerializer(TokenObtainPairSerializer):
-    username_field = "email"
+# class TenantTokenSerializer(TokenObtainPairSerializer):
+#     username_field = "email"
 
-    def validate(self, attrs):
-        email = attrs.get("email")
-        password = attrs.get("password")
+#     def validate(self, attrs):
+#         email = attrs.get("email")
+#         password = attrs.get("password")
 
-        if not email or not password:
-            raise serializers.ValidationError("Email and password are required")
+#         if not email or not password:
+#             raise serializers.ValidationError("Email and password are required")
 
-        user = authenticate(
-            request=self.context.get("request"),
-            email=email,
-            password=password,
-        )
+#         user = authenticate(
+#             request=self.context.get("request"),
+#             email=email,
+#             password=password,
+#         )
 
-        if not user:
-            raise serializers.ValidationError("Invalid email or password")
+#         if not user:
+#             raise serializers.ValidationError("Invalid email or password")
 
-        if not user.is_active:
-            raise serializers.ValidationError("User account is disabled")
+#         if not user.is_active:
+#             raise serializers.ValidationError("User account is disabled")
 
-        refresh = self.get_token(user)
+#         refresh = self.get_token(user)
 
-        tenant = getattr(user, "tenant", None)
+#         tenant = getattr(user, "tenant", None)
 
-        return {
-            "refresh": str(refresh),
-            "access": str(refresh.access_token),
+#         return {
+#             "refresh": str(refresh),
+#             "access": str(refresh.access_token),
 
-            # ✅ Tenant info
-            "tenant_id": tenant.id if tenant else None,                  # INTEGER (DB ID)
-            "tenant_uuid": str(tenant.tenant_id) if tenant else None,    # UUID
-            "tenant_name": tenant.name if tenant else None,
+#             # ✅ Tenant info
+#             "tenant_id": tenant.id if tenant else None,                  # INTEGER (DB ID)
+#             "tenant_uuid": str(tenant.tenant_id) if tenant else None,    # UUID
+#             "tenant_name": tenant.name if tenant else None,
 
-            # Optional user info
-            "user": {
-                "id": user.id,
-                "email": user.email,
-                "role": getattr(user, "role", None),
-            }
-        }
+#             # Optional user info
+#             "user": {
+#                 "id": user.id,
+#                 "email": user.email,
+#                 "role": getattr(user, "role", None),
+#             }
+#         }
+
+class TenantTokenView(TokenObtainPairView):
+    serializer_class = TenantTokenSerializer
 
 
 
@@ -203,9 +274,24 @@ class TenantTokenSerializer(TokenObtainPairSerializer):
 # -----------------------------
 # FINANCIAL, REPORTING & HOLIDAY
 # -----------------------------
-class FinancialYearViewSet(BaseTenantViewSet):
+# class FinancialYearViewSet(BaseTenantViewSet):
+#     queryset = FinancialYear.objects.all()
+#     serializer_class = FinancialYearSerializer
+
+# calendar_config/views.py
+from rest_framework import generics, status
+from rest_framework.response import Response
+from .models import FinancialYear
+from .serializers import FinancialYearSerializer
+
+class FinancialYearListCreateView(generics.ListCreateAPIView):
     queryset = FinancialYear.objects.all()
     serializer_class = FinancialYearSerializer
+
+class FinancialYearDeleteView(generics.DestroyAPIView):
+    queryset = FinancialYear.objects.all()
+    serializer_class = FinancialYearSerializer
+
 
 
 class ReportingPeriodViewSet(BaseTenantViewSet):
