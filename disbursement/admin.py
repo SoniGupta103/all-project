@@ -1,8 +1,8 @@
 from django.contrib import admin
-from .models import Disbursement
+from .models import LoanAccount
 
-@admin.register(Disbursement)
-class DisbursementAdmin(admin.ModelAdmin):
+@admin.register(LoanAccount)
+class LoanAccountAdmin(admin.ModelAdmin):
     list_display = (
         'id',
         'loan_application',

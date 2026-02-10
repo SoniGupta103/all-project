@@ -3,16 +3,14 @@ from .models import LoanAccount
 
 
 class LoanAccountListSerializer(serializers.ModelSerializer):
-    # LMS field: disbursement → API field: loan_account_id
-    loan_account_id = serializers.UUIDField(
-        source="disbursement",
+    loan_account_id = serializers.IntegerField(
+        source="id",
         read_only=True
     )
 
-    # LMS field: principal → API field: principal_amount
     principal_amount = serializers.DecimalField(
-        source="principal",
-        max_digits=14,
+        source="amount",
+        max_digits=12,
         decimal_places=2,
         read_only=True
     )
@@ -22,7 +20,7 @@ class LoanAccountListSerializer(serializers.ModelSerializer):
         fields = [
             "loan_account_id",
             "principal_amount",
-            "outstanding_principal",
-            "status",
+            "penny_drop_status",
+            "enach_status",
             "created_at",
         ]

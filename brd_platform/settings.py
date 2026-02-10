@@ -8,7 +8,7 @@ from datetime import timedelta
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-secret-key-change-me")
+SECRET_KEY = "use-at-least-32-characters-long-secret-key!!!!"
 DEBUG = True
 
 ALLOWED_HOSTS = ["*"]
