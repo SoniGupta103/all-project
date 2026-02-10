@@ -11,13 +11,13 @@ from .views import (
 )
 
 router = DefaultRouter()
-router.register("financial-years", FinancialYearViewSet)
-router.register("assessment-years", AssessmentYearViewSet)
-router.register("reporting-periods", ReportingPeriodViewSet)
-router.register("holidays", HolidayViewSet)
-router.register("working-days", WorkingDayViewSet)
-router.register("working-hours", WorkingHourViewSet)
-router.register("overtime", OvertimeViewSet)
+router.register(r"financial-years", FinancialYearViewSet, basename="financial-year")
+router.register(r"assessment-years", AssessmentYearViewSet, basename="assessment-year")
+router.register(r"reporting-periods", ReportingPeriodViewSet, basename="reporting-period")
+router.register(r"holidays", HolidayViewSet, basename="holiday")
+router.register(r"working-days", WorkingDayViewSet, basename="working-day")
+router.register(r"working-hours", WorkingHourViewSet, basename="working-hour")
+router.register(r"overtime", OvertimeViewSet, basename="overtime")
 
 urlpatterns = [
     path("", include(router.urls)),
