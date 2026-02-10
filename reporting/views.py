@@ -12,7 +12,8 @@ from user.permissions import DefaultPermission
 from tenants.models import Tenant, Branch
 from django.contrib.auth import get_user_model  # ✅ Use get_user_model
 from los.models import LoanApplication
-from lms.models import LoanAccount
+from lms.models import LMSLoanAccount
+
 from crm.models import LeadActivity
 
 User = get_user_model() # ✅ Correct way to get User model
@@ -219,7 +220,7 @@ class NPAReportView(APIView):
     def get(self, request):
         three_months_ago = timezone.now() - datetime.timedelta(days=90)
         
-        potential_npa_accounts = LoanAccount.objects.filter(
+        potential_npa_accounts = LMSLoanAccount.objects.filter(
             created_at__lte=three_months_ago, 
             outstanding_principal__gt=0
         )
