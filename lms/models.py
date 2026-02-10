@@ -1,5 +1,6 @@
 from django.db import models
-from disbursement.models import Disbursement
+
+from django.conf import settings
 
 
 class LoanStatus(models.TextChoices):
@@ -12,28 +13,47 @@ class ActionType(models.TextChoices):
     TAKEN = "TAKEN", "Taken"
 
 
+from django.db import models
+from django.conf import settings
+
 class LoanAccount(models.Model):
-    # Link to the Disbursement model
-    disbursement = models.OneToOneField(
-        Disbursement, 
-        on_delete=models.CASCADE,  # or PROTECT if you don't want deletion
-        related_name="loan_account"
-    )
-    
-    principal = models.DecimalField(max_digits=14, decimal_places=2)
-    outstanding_principal = models.DecimalField(max_digits=14, decimal_places=2)
-    
-    status = models.CharField(
+    loan_account_number = models.CharField(
         max_length=50,
-        choices=LoanStatus.choices,
-        default=LoanStatus.ACTIVE
+        unique=True
     )
-    action = models.CharField(
-        max_length=50,
-        choices=LoanStatus.choices,
-        default=LoanStatus.ACTIVE
+
+    customer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="loan_accounts"
     )
+
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2
+    )
+
+    penny_drop_status = models.CharField(
+        max_length=10,
+        choices=[
+            ("PENDING", "Pending"),
+            ("SUCCESS", "Success"),
+            ("FAILED", "Failed"),
+        ],
+        default="PENDING"
+    )
+
+    enach_status = models.CharField(
+        max_length=10,
+        choices=[
+            ("PENDING", "Pending"),
+            ("SUCCESS", "Success"),
+            ("FAILED", "Failed"),
+        ],
+        default="PENDING"
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"LoanAccount({self.disbursement.id}) - {self.status}"
+        return self.loan_account_number

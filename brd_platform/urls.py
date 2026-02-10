@@ -29,6 +29,7 @@ urlpatterns = [
     path("api/v1/crm/", include("crm.urls")),
     path("api/v1/user/", include("user.urls")),  # ✅ Keep only this one
     path("api/v1/tenant/", include("tenants.urls")),
+    path("api/v1/loan-collections/", include("loan_collections.urls")),
     path("api/v1/integrations/", include("integrations.urls")),
     path("api/v1/adminpanel/", include("adminpanel.urls")),
     path("api/v1/communications/", include("communications.urls")),
@@ -48,7 +49,10 @@ urlpatterns = [
     path("api/v1/product/", include("product.urls")),
     path("api/v1/rules/", include("engine.urls")),
     path("api/v1/internal/", include("internal.urls")),
+    path("api/v1/finance/", include("finance.urls")),
     path("api/v1/subscriptions/", include("subscriptions.urls")),
     path("api/v1/businesses/", include("businesses.urls")),
     path("api/v1/system-settings/", include("system_settings.urls")),
+
+    path("api/v1/finance/", include("finance.urls")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
