@@ -43,12 +43,56 @@ safe_register(Branch, BranchAdmin)
 # ============================================================
 #   🔹 FINANCIAL YEAR & REPORTING PERIOD ADMIN
 # ============================================================
-class FinancialYearAdmin(admin.ModelAdmin):
-    list_display = ('name', 'tenant', 'start', 'end', 'is_active')
-    list_filter = ('tenant', 'is_active')
-    search_fields = ('name', 'tenant__name')
+# class FinancialYearAdmin(admin.ModelAdmin):
+#     list_display = ('name', 'tenant', 'start', 'end', 'is_active')
+#     list_filter = ('tenant', 'is_active')
+#     search_fields = ('name', 'tenant__name')
 
-safe_register(FinancialYear, FinancialYearAdmin)
+# safe_register(FinancialYear, FinancialYearAdmin)
+# calendar_config/admin.py
+from django.contrib import admin
+from .models import FinancialYear
+
+
+@admin.register(FinancialYear)
+class FinancialYearAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+        "start",
+        "end",
+        "is_active",
+        "created_by",
+        "created_date",
+    )
+
+    list_filter = (
+        "is_active",
+        "start",
+        "end",
+    )
+
+    search_fields = (
+        "name",
+        "created_by",
+    )
+
+    ordering = ("-start",)
+
+    readonly_fields = ("created_date",)
+
+    fieldsets = (
+        ("Financial Year Details", {
+            "fields": ("name", "start", "end")
+        }),
+        ("Status", {
+            "fields": ("is_active",)
+        }),
+        ("Audit Information", {
+            "fields": ("created_by", "created_date")
+        }),
+    )
+
+
 
 class ReportingPeriodAdmin(admin.ModelAdmin):
     list_display = ('name', 'tenant', 'start', 'end')

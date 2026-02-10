@@ -41,99 +41,83 @@ class TenantSerializer(serializers.ModelSerializer):
 
 
 # -------------------- Tenant Signup Serializer --------------------
+from rest_framework import serializers
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+
 class TenantSignupSerializer(serializers.Serializer):
-    business_name = serializers.CharField(max_length=200)
+    contact_person = serializers.CharField(max_length=100)
+    mobile_no = serializers.CharField(max_length=15)
     email = serializers.EmailField()
-    mobile_no = serializers.CharField(max_length=20)
-    address = serializers.CharField(allow_blank=True)
-    contact_person = serializers.CharField()
-    loan_product = serializers.ListField(
-        child=serializers.CharField(),
-        allow_empty=False
-    )
     password = serializers.CharField(write_only=True)
 
-    gst_in = serializers.CharField(required=False, allow_blank=True)
-    pan = serializers.CharField(required=False, allow_blank=True)
+    name = serializers.CharField(max_length=100)
     cin = serializers.CharField(required=False, allow_blank=True)
+    pan = serializers.CharField(required=False, allow_blank=True)
+    gstin = serializers.CharField(required=False, allow_blank=True)
+    users_count = serializers.IntegerField(required=False)
 
-    def validate_email(self, value):
-        if User.objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError("Email already registered")
-        return value
+    address = serializers.CharField()
+    city = serializers.CharField()
+    state = serializers.CharField()
+    country = serializers.CharField()
+    pincode = serializers.CharField()
 
-    def validate_business_name(self, value):
-        if Tenant.objects.filter(name__iexact=value).exists():
-            raise serializers.ValidationError("Business name already exists")
-        return value
+    # subscription_type = serializers.CharField()
 
-    def validate_password(self, value):
-        validate_password(value)
-        return value
-
-    @transaction.atomic
-    def create(self, validated_data):
-        tenant = Tenant.objects.create(
-            name=validated_data["business_name"],
-            tenant_type="NBFC",
-            email=validated_data["email"],
-            phone=validated_data["mobile_no"],
-            address=validated_data["address"],
-        )
-
-        user = User.objects.create_user(
-            email=validated_data["email"],
-            password=validated_data["password"],
-            tenant=tenant,
-            role="TENANT_ADMIN"
-        )
-        return user
-
-
-    # ---------------- VALIDATIONS ----------------
     def validate_email(self, value):
         if User.objects.filter(email=value).exists():
             raise serializers.ValidationError("Email already registered")
         return value
 
-    def validate_business_name(self, value):
-        if Tenant.objects.filter(name__iexact=value).exists():
-            raise serializers.ValidationError("Business name already exists")
-        return value
 
-    def validate_password(self, value):
-        validate_password(value)
-        return value
-
-    # ---------------- CREATE ----------------
-    @transaction.atomic
-    def create(self, validated_data):
-        tenant = Tenant.objects.create(
-            name=validated_data["business_name"],
-            tenant_type="NBFC",
-            email=validated_data["email"],
-            phone=validated_data["mobile_no"],
-            address=validated_data["address"],
-            # loan_products=validated_data["loan_product"]  # if JSONField added
-        )
-
-        user = User.objects.create_user(
-            email=validated_data["email"],
-            password=validated_data["password"],
-            tenant=tenant,
-            role="TENANT_ADMIN"
-        )
-
-        return user
 
 
 # ---------------------- CALENDAR SERIALIZERS ----------------------
-class FinancialYearSerializer(serializers.ModelSerializer):
-    tenant = serializers.PrimaryKeyRelatedField(read_only=True)
+# class FinancialYearSerializer(serializers.ModelSerializer):
+#     tenant = serializers.PrimaryKeyRelatedField(read_only=True)
 
+#     class Meta:
+#         model = FinancialYear
+#         fields = "__all__"
+
+# calendar_config/serializers.py
+from rest_framework import serializers
+from .models import FinancialYear
+from datetime import date
+
+class FinancialYearSerializer(serializers.ModelSerializer):
     class Meta:
         model = FinancialYear
         fields = "__all__"
+
+    def validate(self, data):
+        start = data.get("start")
+        end = data.get("end")
+        is_active = data.get("is_active", False)
+
+        # Indian FY validation
+        if start.month != 4 or start.day != 1:
+            raise serializers.ValidationError("Financial Year must start on April 1st")
+
+        if end.month != 3 or end.day != 31:
+            raise serializers.ValidationError("Financial Year must end on March 31st")
+
+        if start >= end:
+            raise serializers.ValidationError("Start date must be before end date")
+
+        # Only one active FY
+        if is_active:
+            qs = FinancialYear.objects.filter(is_active=True)
+            if self.instance:
+                qs = qs.exclude(id=self.instance.id)
+
+            if qs.exists():
+                raise serializers.ValidationError("Only one Financial Year can be active at a time")
+
+        return data
+
 
 
 class ReportingPeriodSerializer(serializers.ModelSerializer):
@@ -339,6 +323,4 @@ class EmailBackend(ModelBackend):
             return user
         return None
 
-        if user.check_password(password) and self.user_can_authenticate(user):
-            return user
-        return None
+        

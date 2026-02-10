@@ -2,12 +2,12 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
 from .views import (
-    TenantViewSet, BranchViewSet, TenantSignupView, FinancialYearViewSet,
+    TenantViewSet, BranchViewSet, TenantSignupView,
     ReportingPeriodViewSet, HolidayViewSet, TenantRuleConfigViewSet,
     CategoryViewSet, TenantCreateByMasterView, InterestConfigViewSet,
     ChargeConfigViewSet, RepaymentConfigViewSet, RiskRuleViewSet,
     ScoreCardViewSet, TenantLoanProductViewSet,
-    TenantTokenView, TenantListView
+    TenantTokenView, TenantListView, FinancialYearListCreateView, FinancialYearDeleteView
 )
 
 router = DefaultRouter()
@@ -17,8 +17,10 @@ router.register(r'rules-config', TenantRuleConfigViewSet, basename='rules-config
 
 # Calendar / Category
 router.register(r'categories', CategoryViewSet, basename='categories')
-router.register(r'calendar/financial-years', FinancialYearViewSet, basename='financial-years')
+# router.register(r'calendar/financial-years', FinancialYearViewSet, basename='financial-years')
 router.register(r'calendar/reporting-periods', ReportingPeriodViewSet, basename='reporting-periods')
+path("financial-years/", FinancialYearListCreateView.as_view()),
+path("financial-years/<int:pk>/", FinancialYearDeleteView.as_view()),
 router.register(r'calendar/holidays', HolidayViewSet, basename='holidays')
 
 # Branch
@@ -46,9 +48,9 @@ urlpatterns = [
     # Client onboarding
     path("onboarding/", include("tenants.client_onboarding.urls")),
 
-    # ✅ SINGLE JWT LOGIN ENDPOINT (CORRECT)
-    path("api/token/tenant/", TenantTokenView.as_view(), name="tenant-login"),
+    # ✅ JWT LOGIN (FIXED)
+    path("login/", TenantTokenView.as_view(), name="tenant-login"),
 
     # Tenant list
-    path("tenants/", TenantListView.as_view(), name="tenant_list"),
+    path("tenant/", TenantListView.as_view(), name="tenant_list"),
 ]

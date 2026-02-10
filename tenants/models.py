@@ -18,13 +18,21 @@ class Tenant(models.Model):
     pincode = models.CharField(max_length=10, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    subscription = models.ForeignKey(
-        Subscription,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="tenants"
-    )
+    # subscription = models.ForeignKey(
+    #     Subscription,
+    #     null=True,
+    #     blank=True,
+    #     on_delete=models.SET_NULL,
+    #     related_name="tenants"
+    # )
+    country = models.CharField(max_length=100, blank=True)
+
+    cin = models.CharField(max_length=21, unique=True, null=True, blank=True)
+    pan = models.CharField(max_length=10, unique=True, null=True, blank=True)
+    gstin = models.CharField(max_length=15, unique=True, null=True, blank=True)
+
+    users_count = models.PositiveIntegerField(null=True, blank=True)
+
 
     class Meta:
         db_table = 'tenants'
@@ -56,19 +64,42 @@ class Branch(models.Model):
 
 # ---------------------- CALENDAR MODELS ----------------------
 
+# calendar_config/models.py
+from django.db import models
+from django.utils.timezone import now
+
 class FinancialYear(models.Model):
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="financial_years")
-    name = models.CharField(max_length=100)
+    name = models.CharField(max_length=50)
     start = models.DateField()
     end = models.DateField()
-    is_active = models.BooleanField(default=True)
+
+    is_active = models.BooleanField(default=False)
+
+    created_by = models.CharField(max_length=100, blank=True, null=True)
+    created_date = models.DateField(default=now)  # 👈 FIX
 
     class Meta:
-        db_table = "calendar_financial_years"
         ordering = ['-start']
+        verbose_name = "Financial Year"
+        verbose_name_plural = "Financial Years"
 
     def __str__(self):
-        return f"{self.name} ({self.tenant.name})"
+        return self.name
+
+
+# class FinancialYear(models.Model):
+#     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="financial_years")
+#     name = models.CharField(max_length=100)
+#     start = models.DateField()
+#     end = models.DateField()
+#     is_active = models.BooleanField(default=True)
+
+#     class Meta:
+#         db_table = "calendar_financial_years"
+#         ordering = ['-start']
+
+#     def __str__(self):
+#         return f"{self.name} ({self.tenant.name})"
 
 class ReportingPeriod(models.Model):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="reporting_periods")
