@@ -4,12 +4,20 @@ from .models import LoanAccount
 @admin.register(LoanAccount)
 class LoanAccountAdmin(admin.ModelAdmin):
     list_display = (
-        "disbursement",
-        "status",
-        "principal",
-        "outstanding_principal",
+        "loan_account_number",
+        "customer",
+        "amount",
+        "penny_drop_status",
+        "enach_status",
         "created_at",
-        "action",
     )
 
-    list_filter = ("status",)
+    list_filter = (
+        "penny_drop_status",
+        "enach_status",
+    )
+
+    search_fields = (
+        "loan_account_number",
+        "customer__username",
+    )
