@@ -1,8 +1,8 @@
 from rest_framework.generics import ListAPIView
-from .models import LoanAccount
-from .serializers import LoanAccountListSerializer
+from lms.models import LMSLoanAccount
+from lms.serializers import LMSLoanAccountListSerializer
 
 
-class LoanAccountListAPIView(ListAPIView):
-    queryset = LoanAccount.objects.all()
-    serializer_class = LoanAccountListSerializer
+class LMSLoanAccountListAPIView(ListAPIView):
+    queryset = LMSLoanAccount.objects.select_related("customer")
+    serializer_class = LMSLoanAccountListSerializer

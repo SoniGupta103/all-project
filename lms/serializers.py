@@ -1,13 +1,9 @@
 from rest_framework import serializers
-from .models import LoanAccount
+from .models import LMSLoanAccount
 
 
-class LoanAccountListSerializer(serializers.ModelSerializer):
-    loan_account_id = serializers.IntegerField(
-        source="id",
-        read_only=True
-    )
-
+class LMSLoanAccountListSerializer(serializers.ModelSerializer):
+    loan_account_id = serializers.IntegerField(source="id", read_only=True)
     principal_amount = serializers.DecimalField(
         source="amount",
         max_digits=12,
@@ -16,7 +12,7 @@ class LoanAccountListSerializer(serializers.ModelSerializer):
     )
 
     class Meta:
-        model = LoanAccount
+        model = LMSLoanAccount
         fields = [
             "loan_account_id",
             "principal_amount",

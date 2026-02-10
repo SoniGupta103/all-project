@@ -1,37 +1,20 @@
 from django.db import models
-
 from django.conf import settings
+from disbursement.models import LoanAccount as DisbursementLoanAccount
 
 
-class LoanStatus(models.TextChoices):
-    ACTIVE = "ACTIVE", "Active"
-    CLOSED = "CLOSED", "Closed"
-
-
-class ActionType(models.TextChoices):
-    DEACTIVE = "DEACTIVE", "Deactive"
-    TAKEN = "TAKEN", "Taken"
-
-
-from django.db import models
-from django.conf import settings
-
-class LoanAccount(models.Model):
-    loan_account_number = models.CharField(
-        max_length=50,
-        unique=True
+class LMSLoanAccount(models.Model):
+    loan_application = models.OneToOneField(
+        DisbursementLoanAccount,
+        on_delete=models.CASCADE,
+        related_name="lms_account"
     )
-
     customer = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="loan_accounts"
+        related_name="lms_loan_accounts"
     )
-
-    amount = models.DecimalField(
-        max_digits=12,
-        decimal_places=2
-    )
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
 
     penny_drop_status = models.CharField(
         max_length=10,
@@ -56,4 +39,4 @@ class LoanAccount(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return self.loan_account_number
+        return f"LMS-{self.id}"

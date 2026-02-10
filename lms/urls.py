@@ -1,6 +1,6 @@
 from django.urls import path
-from .views import LoanAccountListAPIView
+from .views import LMSLoanAccountListAPIView
 
 urlpatterns = [
-    path("", LoanAccountListAPIView.as_view(), name="loan-account-list"),
+    path("", LMSLoanAccountListAPIView.as_view(), name="lms-loan-account-list"),
 ]
