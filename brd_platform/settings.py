@@ -38,13 +38,11 @@ INSTALLED_APPS = [
     "product",
     "risk_engine",
     "internal",
-   
     "system_settings",
     "finance",
     "branches",
     "businesses",
     "escalation",
-    
     "banking",
     "ticket",
     "engine",

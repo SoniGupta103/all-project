@@ -5,9 +5,10 @@ from .models import LMSLoanAccount
 class LMSLoanAccountAdmin(admin.ModelAdmin):
     list_display = (
         "id",
-        "customer",
+        "borrower",
         "amount",
         "penny_drop_status",
         "enach_status",
-        "created_at",
+        "action",
+        
     )

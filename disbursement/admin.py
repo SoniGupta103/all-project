@@ -7,6 +7,7 @@ class LoanAccountAdmin(admin.ModelAdmin):
         'id',
         'loan_application',
         'amount',
+        'bank_detail',
         'penny_drop_status',
         'enach_status',
         'created_at',
