@@ -2,14 +2,13 @@ import uuid
 from django.db import models
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from adminpanel.models import LoanProduct
-
+from django.core.validators import RegexValidator
+from django.core.validators import FileExtensionValidator
 
 # ============================================
-# HELPER FUNCTION FOR UNIQUE APPLICATION NUMBER
+# HELPER FUNCTION
 # ============================================
 def generate_application_number():
-    """Generates a unique application number"""
     return str(uuid.uuid4())
 
 
@@ -17,31 +16,41 @@ def generate_application_number():
 # LOAN APPLICATION
 # ============================================
 class LoanApplication(models.Model):
-    # -------------------------
-    # STATUS CHOICES
-    # -------------------------
-    STATUS_CHOICES = (
-        ('NEW', 'New'),
-        ('KNOCKOUT_PENDING', 'Knockout Checks'),
-        ('DOC_UPLOAD', 'Document Upload'),
-        ('UNDERWRITING', 'Underwriting'),
-        ('HOLD', 'On Hold'),
-        ('SANCTIONED', 'Sanctioned'),
-        ('PRE_DISBURSEMENT', 'Pre Disbursement'),
-        ('DISBURSED', 'Disbursed'),
-        ('REJECTED', 'Rejected'),
-        ('CLOSED', 'Closed'),
-    )
 
+    # -------------------------
+    # CHOICES
+    # -------------------------
     INCOME_TYPE_CHOICES = (
         ("SALARIED", "Salaried"),
         ("SELF_EMPLOYED", "Self Employed"),
     )
 
+    GENDER_CHOICES = (
+        ("MALE", "Male"),
+        ("FEMALE", "Female"),
+    )
+
+    EMPLOYMENT_TYPE_CHOICES = (
+        ("PRIVATE", "Private"),
+        ("GOVERNMENT", "Government"),
+        ("BUSINESS", "Business"),
+        ("OTHER", "Other"),
+    )
+
+    ACCOUNT_TYPE_CHOICES = (
+        ("SAVINGS", "Savings"),
+        ("CURRENT", "Current"),
+    )
+
     # -------------------------
     # IDENTIFIERS
     # -------------------------
-    application_id = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    application_id = models.UUIDField(
+        default=uuid.uuid4,
+        editable=False,
+        unique=True
+    )
+
     application_number = models.CharField(
         max_length=50,
         unique=True,
@@ -50,41 +59,129 @@ class LoanApplication(models.Model):
     )
 
     # -------------------------
-    # RELATIONSHIPS
+    # PERSONAL DETAILS
     # -------------------------
-    tenant = models.ForeignKey('tenants.Tenant', on_delete=models.CASCADE)
-    branch = models.ForeignKey('tenants.Branch', on_delete=models.SET_NULL, null=True, blank=True)
-    customer = models.ForeignKey('crm.Customer', on_delete=models.CASCADE)
-    product = models.ForeignKey(LoanProduct, on_delete=models.PROTECT)
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+
+    mobile_no = models.CharField(
+        max_length=10,
+        validators=[
+            RegexValidator(
+                regex=r'^[6-9]\d{9}$',
+                message="Enter a valid Indian mobile number"
+            )
+        ]
+    )
+
+    email = models.EmailField()
+
+    pan = models.CharField(
+        max_length=10,
+        unique=True,
+        validators=[
+            RegexValidator(
+                regex=r'^[A-Z]{5}[0-9]{4}[A-Z]{1}$',
+                message="Enter valid PAN number"
+            )
+        ]
+    )
+
+    aadhaar_number = models.CharField(
+        max_length=12,
+        unique=True,
+        validators=[
+            RegexValidator(
+                regex=r'^\d{12}$',
+                message="Enter valid 12 digit Aadhaar number"
+            )
+        ],
+        null=True,
+        blank=True
+    )
+
+    birth_date = models.DateField()
+    gender = models.CharField(max_length=10, choices=GENDER_CHOICES)
 
     # -------------------------
-    # LOAN DETAILS
-    # -------------------------
-    status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='NEW')
-    requested_amount = models.DecimalField(max_digits=12, decimal_places=2)
-    requested_tenure = models.IntegerField(help_text="Months")
-    monthly_income = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-
-    income_type = models.CharField(max_length=20, choices=INCOME_TYPE_CHOICES)
-    employer_name = models.CharField(max_length=255, blank=True)
-    business_name = models.CharField(max_length=255, blank=True)
-
-    # -------------------------
-    # ADDRESS INFO
+    # ADDRESS DETAILS
     # -------------------------
     res_address_line1 = models.CharField(max_length=255)
+    res_address_line2 = models.CharField(max_length=255, blank=True)
     res_city = models.CharField(max_length=100)
     res_state = models.CharField(max_length=100)
-    res_pincode = models.CharField(max_length=6)
+    res_pincode = models.CharField(
+        max_length=6,
+        validators=[
+            RegexValidator(
+                regex=r'^\d{6}$',
+                message="Enter valid 6 digit pincode"
+            )
+        ]
+    )
+    res_country = models.CharField(max_length=100, default="India")
+
     office_address_line1 = models.CharField(max_length=255, blank=True)
     office_city = models.CharField(max_length=100, blank=True)
     office_pincode = models.CharField(max_length=6, blank=True)
 
     # -------------------------
+    # LOAN DETAILS
+    # -------------------------
+    requested_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    requested_tenure = models.PositiveIntegerField(help_text="Tenure in months")
+    net_monthly_income = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
+    income_type = models.CharField(max_length=20, choices=INCOME_TYPE_CHOICES)
+    employment_type = models.CharField(max_length=20, choices=EMPLOYMENT_TYPE_CHOICES)
+
+    employer_name = models.CharField(max_length=255, blank=True)
+    business_name = models.CharField(max_length=255, blank=True)
+
+    # -------------------------
+    # BANK DETAILS
+    # -------------------------
+    account_number = models.CharField(max_length=20)
+
+    ifsc_code = models.CharField(
+        max_length=11,
+        validators=[
+            RegexValidator(
+                regex=r'^[A-Z]{4}0[A-Z0-9]{6}$',
+                message="Enter valid IFSC code"
+            )
+        ]
+    )
+
+    account_type = models.CharField(max_length=20, choices=ACCOUNT_TYPE_CHOICES)
+
+    # -------------------------
+    # DOCUMENTS (KYC)
+    # -------------------------
+    pan_card = models.FileField(upload_to='kyc/')
+    address_proof = models.FileField(upload_to='kyc/')
+    bank_statement = models.FileField(upload_to='kyc/')
+    salary_slip = models.FileField(upload_to='kyc/', blank=True, null=True)
+    self_declaration_video = models.FileField(
+            upload_to="kyc/",
+            validators=[FileExtensionValidator(allowed_extensions=["mp4", "mov", "avi"])],
+            null=True,
+            blank=True
+)
+
+
+    # -------------------------
     # SYSTEM INFO
     # -------------------------
     remarks = models.TextField(null=True, blank=True)
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -92,67 +189,24 @@ class LoanApplication(models.Model):
         ordering = ['-created_at']
 
     # -------------------------
-    # VALIDATIONS
+    # VALIDATION LOGIC
     # -------------------------
     def clean(self):
         if self.income_type == 'SALARIED' and not self.employer_name:
             raise ValidationError("Employer name is required for salaried applicants.")
+
         if self.income_type == 'SELF_EMPLOYED' and not self.business_name:
             raise ValidationError("Business name is required for self-employed applicants.")
 
-    def is_mortgage_loan(self):
-        return self.product.loan_type == "MORTGAGE"
-
-
-# ============================================
-# BANK DETAIL
-# ============================================
-class BankDetail(models.Model):
-    loan_application = models.OneToOneField(LoanApplication, on_delete=models.CASCADE, related_name='bank_detail')
-    account_number = models.CharField(max_length=20)
-    ifsc_code = models.CharField(max_length=11)
-    bank_name = models.CharField(max_length=255)
-    branch_name = models.CharField(max_length=255, null=True, blank=True)
-    penny_drop_status = models.CharField(max_length=20, default='PENDING')
-    enach_status = models.CharField(max_length=20, default='NOT_REGISTERED')
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        db_table = "bank_details"
-
     def __str__(self):
-        return f"{self.bank_name} - ****{self.account_number[-4:]}"
-
-
-# ============================================
-# KYC DETAIL
-# ============================================
-class KYCDetail(models.Model):
-    KYC_TYPES = (
-        ('PAN', 'PAN'),
-        ('AADHAAR', 'Aadhaar'),
-        ('BANK_STATEMENT', 'Bank Statement'),
-        ('SALARY_SLIP', 'Salary Slip'),
-        ('ITR', 'ITR'),
-        ('GST', 'GST'),
-        ('SALE_DEED', 'Sale Deed'),
-        ('ENCUMBRANCE_CERT', 'Encumbrance Certificate'),
-    )
-
-    loan_application = models.ForeignKey(LoanApplication, on_delete=models.CASCADE, related_name="documents")
-    kyc_type = models.CharField(max_length=50, choices=KYC_TYPES)
-    document_file = models.FileField(upload_to='kyc/')
-    status = models.CharField(max_length=20, default='PENDING')
-    uploaded_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        db_table = "kyc_details"
+        return f"{self.application_number} - {self.first_name} {self.last_name}"
 
 
 # ============================================
 # PROPERTY DETAIL
 # ============================================
 class PropertyDetail(models.Model):
+
     PROPERTY_TYPE_CHOICES = [
         ('HOUSE', 'House'),
         ('FLAT', 'Flat / Apartment'),
@@ -161,7 +215,12 @@ class PropertyDetail(models.Model):
         ('COMMERCIAL', 'Commercial Property'),
     ]
 
-    loan_application = models.OneToOneField(LoanApplication, on_delete=models.CASCADE, related_name='property_detail')
+    loan_application = models.OneToOneField(
+        LoanApplication,
+        on_delete=models.CASCADE,
+        related_name='property_detail'
+    )
+
     property_type = models.CharField(max_length=30, choices=PROPERTY_TYPE_CHOICES)
     address = models.TextField()
     city = models.CharField(max_length=100)
@@ -172,11 +231,15 @@ class PropertyDetail(models.Model):
     class Meta:
         db_table = "property_details"
 
+    def __str__(self):
+        return f"{self.loan_application.application_number} - {self.property_type}"
+
 
 # ============================================
 # CREDIT ASSESSMENT
 # ============================================
 class CreditAssessment(models.Model):
+
     DECISION_CHOICES = (
         ("SYSTEM_APPROVED", "System Approved"),
         ("SYSTEM_REJECTED", "System Rejected"),
@@ -184,7 +247,12 @@ class CreditAssessment(models.Model):
         ("MANUAL_REJECTED", "Manual Rejected"),
     )
 
-    application = models.OneToOneField(LoanApplication, on_delete=models.CASCADE, related_name="credit_assessment")
+    application = models.OneToOneField(
+        LoanApplication,
+        on_delete=models.CASCADE,
+        related_name="credit_assessment"
+    )
+
     status = models.CharField(max_length=30, choices=DECISION_CHOICES)
     remarks = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -194,14 +262,20 @@ class CreditAssessment(models.Model):
         db_table = "credit_assessments"
 
     def __str__(self):
-        return f"{self.application.application_id} - {self.status}"
+        return f"{self.application.application_number} - {self.status}"
 
 
 # ============================================
 # MORTGAGE UNDERWRITING
 # ============================================
 class MortgageUnderwriting(models.Model):
-    loan_application = models.OneToOneField(LoanApplication, on_delete=models.CASCADE, related_name='mortgage_underwriting')
+
+    loan_application = models.OneToOneField(
+        LoanApplication,
+        on_delete=models.CASCADE,
+        related_name='mortgage_underwriting'
+    )
+
     property_market_value = models.DecimalField(max_digits=15, decimal_places=2, default=0)
     ltv_on_property = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     final_eligible_amount = models.DecimalField(max_digits=15, decimal_places=2, default=0)
@@ -211,4 +285,4 @@ class MortgageUnderwriting(models.Model):
         db_table = "mortgage_underwriting"
 
     def __str__(self):
-        return f"Mortgage UW - {self.loan_application.application_id}"
+        return f"Mortgage UW - {self.loan_application.application_number}"

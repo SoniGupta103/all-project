@@ -1,5 +1,7 @@
 from django.db import models
 
+
+
 class LoanAccount(models.Model):
 
     loan_application = models.OneToOneField(

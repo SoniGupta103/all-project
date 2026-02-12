@@ -4,7 +4,6 @@ from rest_framework.routers import DefaultRouter
 from .views import (
     LoanApplicationViewSet,
     PropertyDetailViewSet,
-    KYCDetailViewSet,
     CreditAssessmentViewSet,
 )
 
@@ -22,11 +21,7 @@ router.register(
     basename='property-detail'
 )
 
-router.register(
-    r'kyc-documents',
-    KYCDetailViewSet,
-    basename='kyc-document'
-)
+
 
 router.register(
     r'credit-assessments',

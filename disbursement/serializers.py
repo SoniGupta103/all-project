@@ -12,12 +12,17 @@ class LoanAccountListSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    bank = serializers.CharField(
+        source="bank_detail",
+        read_only=True
+    )
+
     class Meta:
         model = LoanAccount
         fields = [
             "id",
             "loan_application_id",
-            "bank_detail",
+            "bank",
             "amount",
             "enach_status",
             "penny_drop_status",
@@ -36,12 +41,17 @@ class LoanAccountDetailSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    bank = serializers.CharField(
+        source="bank_detail",
+        read_only=True
+    )
+
     class Meta:
         model = LoanAccount
         fields = [
             "id",
             "loan_application_id",
-            "bank_detail",
+            "bank",
             "amount",
             "enach_status",
             "penny_drop_status",
@@ -70,13 +80,18 @@ class LoanAccountCreateUpdateSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, data):
-        """
-        If either status is FAILED,
-        failure_reason must be provided.
-        """
-        enach_status = data.get("enach_status")
-        penny_status = data.get("penny_drop_status")
-        failure_reason = data.get("failure_reason")
+        enach_status = data.get(
+            "enach_status",
+            getattr(self.instance, "enach_status", None)
+        )
+        penny_status = data.get(
+            "penny_drop_status",
+            getattr(self.instance, "penny_drop_status", None)
+        )
+        failure_reason = data.get(
+            "failure_reason",
+            getattr(self.instance, "failure_reason", None)
+        )
 
         if (
             enach_status == "FAILED"
@@ -95,16 +110,14 @@ class LoanAccountCreateUpdateSerializer(serializers.ModelSerializer):
 class DisbursementQueueSerializer(serializers.ModelSerializer):
 
     applicant = serializers.SerializerMethodField()
-    bank = serializers.CharField(source="bank_detail", read_only=True)
+    bank = serializers.CharField(
+        source="bank_detail",
+        read_only=True
+    )
 
     class Meta:
         model = LoanAccount
-        fields = [
-            "id",
-            "applicant",
-            "amount",
-            "bank",
-        ]
+        fields = ["id", "applicant", "amount", "bank"]
 
     def get_applicant(self, obj):
         if obj.loan_application:
