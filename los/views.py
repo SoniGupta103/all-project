@@ -9,30 +9,25 @@ from django_filters.rest_framework import DjangoFilterBackend
 
 from .models import (
     LoanApplication,
-    KYCDetail,
     CreditAssessment,
     PropertyDetail,
 )
 
 from .serializers import (
     LoanApplicationSerializer,
-    KYCDetailSerializer,
     CreditAssessmentSerializer,
     PropertyDetailSerializer,
 )
 
 from .logic.rule_engine import RuleEngine
-from .logic.integrations import SmartVerificationService
 
 
 # ============================================================
-# LOAN APPLICATION VIEWSET (LOS CORE)
+# LOAN APPLICATION VIEWSET
 # ============================================================
 class LoanApplicationViewSet(viewsets.ModelViewSet):
 
-    queryset = LoanApplication.objects.select_related(
-        "tenant", "branch", "customer", "product"
-    )
+    queryset = LoanApplication.objects.all()
     serializer_class = LoanApplicationSerializer
     permission_classes = [IsAuthenticated]
 
@@ -41,63 +36,43 @@ class LoanApplicationViewSet(viewsets.ModelViewSet):
         filters.SearchFilter,
         filters.OrderingFilter,
     ]
-    filterset_fields = ["status", "tenant", "branch", "product", "income_type"]
+
+    filterset_fields = [
+        "income_type",
+        "employment_type",
+        "created_at",
+    ]
+
     search_fields = [
-        "application_id",
+        "application_number",
         "first_name",
         "last_name",
         "mobile_no",
-        "pan_number",
+        "pan",
     ]
-    ordering_fields = ["created_at", "requested_amount", "status"]
+
+    ordering_fields = ["created_at", "requested_amount"]
     ordering = ["-created_at"]
 
     # --------------------------------------------------------
-    # CREATE LOAN APPLICATION
+    # AUTO-ASSIGN CREATED_BY
     # --------------------------------------------------------
     def perform_create(self, serializer):
-        serializer.save(
-            tenant=self.request.user.tenant,
-            created_by=self.request.user,
-            status="NEW",
-        )
+        serializer.save(created_by=self.request.user)
 
     # --------------------------------------------------------
-    # RUN UNDERWRITING (RULE ENGINE)
+    # RUN CREDIT ASSESSMENT (RULE ENGINE)
     # --------------------------------------------------------
-    @action(detail=True, methods=["post"], url_path="run-underwriting")
-    def run_underwriting(self, request, pk=None):
+    @action(detail=True, methods=["post"], url_path="run-credit")
+    def run_credit(self, request, pk=None):
 
         application = self.get_object()
-
-        if application.status != "DOC_UPLOAD":
-            return Response(
-                {"detail": "Loan must be in DOC_UPLOAD stage"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Mortgage validation
-        if application.is_mortgage_loan():
-            if not hasattr(application, "property_detail"):
-                return Response(
-                    {"detail": "Property details missing for Mortgage Loan"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
 
         engine = RuleEngine(application)
 
         with transaction.atomic():
 
-            # 1️⃣ Knockout checks
-            knockout = engine.run_knockout_checks()
-            if not knockout["is_eligible"]:
-                application.status = "REJECTED"
-                application.remarks = knockout["rejection_reason"]
-                application.save(update_fields=["status", "remarks"])
-                return Response(knockout, status=400)
-
-            # 2️⃣ Underwriting calculations
-            underwriting = engine.calculate_underwriting()
+            result = engine.evaluate()
 
             credit, _ = CreditAssessment.objects.get_or_create(
                 application=application
@@ -105,67 +80,20 @@ class LoanApplicationViewSet(viewsets.ModelViewSet):
 
             credit.status = (
                 "SYSTEM_APPROVED"
-                if underwriting["system_decision"] == "APPROVE"
+                if result.get("decision") == "APPROVE"
                 else "SYSTEM_REJECTED"
             )
-            credit.remarks = "Rule engine underwriting"
+
+            credit.remarks = result.get("reason", "System evaluation")
             credit.save(update_fields=["status", "remarks"])
 
-            application.foir_percentage = underwriting.get("foir_percentage")
-            application.net_cash_flow = underwriting.get("net_cash_flow")
-            application.status = "UNDERWRITING"
-
-            application.save(
-                update_fields=["foir_percentage", "net_cash_flow", "status"]
-            )
-
         return Response(
             {
-                "message": "Underwriting completed successfully",
-                "underwriting": underwriting,
+                "message": "Credit evaluation completed",
+                "result": result,
             },
             status=status.HTTP_200_OK,
         )
-
-    # --------------------------------------------------------
-    # SANCTION LOAN
-    # --------------------------------------------------------
-    @action(detail=True, methods=["post"], url_path="generate-sanction")
-    def generate_sanction(self, request, pk=None):
-
-        application = self.get_object()
-
-        if application.status != "UNDERWRITING":
-            return Response(
-                {"detail": "Loan not ready for sanction"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        sanction_doc = SmartVerificationService.generate_sanction_letter_pdf(
-            application
-        )
-
-        application.status = "SANCTIONED"
-        application.save(update_fields=["status"])
-
-        return Response(
-            {
-                "message": "Loan sanctioned successfully",
-                "sanction_letter": sanction_doc,
-            },
-            status=status.HTTP_200_OK,
-        )
-
-
-# ============================================================
-# KYC MODULE
-# ============================================================
-class KYCDetailViewSet(viewsets.ModelViewSet):
-
-    queryset = KYCDetail.objects.select_related("loan_application")
-    serializer_class = KYCDetailSerializer
-    permission_classes = [IsAuthenticated]
-    filterset_fields = ["loan_application", "kyc_type", "status"]
 
 
 # ============================================================
@@ -179,7 +107,7 @@ class CreditAssessmentViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 # ============================================================
-# PROPERTY DETAIL (MORTGAGE ONLY)
+# PROPERTY DETAIL VIEWSET
 # ============================================================
 class PropertyDetailViewSet(viewsets.ModelViewSet):
 
@@ -187,7 +115,4 @@ class PropertyDetailViewSet(viewsets.ModelViewSet):
     serializer_class = PropertyDetailSerializer
     permission_classes = [IsAuthenticated]
 
-    def get_queryset(self):
-        return super().get_queryset().filter(
-            loan_application__product__name__iexact="Mortgage Loan"
-        )
+    filterset_fields = ["property_type", "city", "state"]

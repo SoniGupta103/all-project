@@ -1,14 +1,8 @@
 from rest_framework.viewsets import ReadOnlyModelViewSet
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.views import APIView
-from rest_framework.response import Response
 
 from banking.models import Mandate
-from los.models import BankDetail
-from .serializers import (
-    BankingDashboardSerializer,
-    BankAccountOnlySerializer,
-)
+from .serializers import BankingDashboardSerializer
 
 
 class BankingDashboardViewSet(ReadOnlyModelViewSet):
@@ -19,15 +13,10 @@ class BankingDashboardViewSet(ReadOnlyModelViewSet):
         Mandate.objects
         .select_related(
             "loan_application",
-            "loan_application__customer",
-            "loan_application__bank_detail",
+            "loan_application__created_by",
+            "loan_application__property_detail",
+            "loan_application__credit_assessment",
+            "loan_application__mortgage_underwriting",
         )
     )
 
-class BankAccountListAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        bank_details = BankDetail.objects.all()
-        serializer = BankAccountOnlySerializer(bank_details, many=True)
-        return Response(serializer.data)
