@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "tenants",
     "user",
     "crm",
+    "access_control",
     "integrations",
     "lms",
     "los",

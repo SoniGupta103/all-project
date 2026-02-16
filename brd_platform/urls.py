@@ -35,6 +35,7 @@ urlpatterns = [
     path("api/v1/communications/", include("communications.urls")),
     path("api/v1/loan-accounts/", include("lms.urls")),
     path("api/v1/los/", include("los.urls")),
+    path("api/v1/access_control/", include("access_control.urls")),
     path("api/v1/banking/", include("banking.urls")),
     path("api/v1/disbursement/", include("disbursement.urls")),
     path("api/v1/reporting/", include("reporting.urls")),
