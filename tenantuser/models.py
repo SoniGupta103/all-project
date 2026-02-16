@@ -1,6 +1,7 @@
 import uuid
 from django.db import models
 from django.contrib.auth.hashers import make_password
+from role.models import Role
 
 
 class TenantUser(models.Model):
@@ -32,7 +33,7 @@ class TenantUser(models.Model):
         max_length=20, choices=ROLE_TYPE_CHOICES
     )
 
-    role_id = models.UUIDField()  # permission group id
+    role_id = models.ForeignKey(Role,on_delete=models.CASCADE)  # permission group id
 
     password = models.CharField(max_length=255)
 
