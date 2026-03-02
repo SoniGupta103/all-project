@@ -204,4 +204,5 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
     "UPDATE_LAST_LOGIN": False,
+    "SIGNING_KEY": "one-shared-jwt-secret-for-both-projects-min-32-chars",
 }
