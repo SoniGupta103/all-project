@@ -1,0 +1,78 @@
+[
+  {
+    "model": "sessions.session",
+    "pk": "k6v0vwzae338eh0ecqzfepgq3nz4h87g",
+    "fields": {
+      "session_data": ".eJxVjEsKwzAMBe-idQm2TFy5y0LPYWRJwaGfRd2sQu_eGLJIlzPDeytkXj41L83eeVa4gIfT0RWWu7166Djs2Ibbk-fHdY9_i8qt9p8klCRELaoqJDhxJEebSzaihbNq4uLYApJshClM3ihQIa8OI3x_bHoyjg:1vzciu:FXL-wOgPnK4hHXrGPp4PSjv8eEjC3ADs22I0RIigD1o",
+      "expire_date": "2026-03-23T15:40:48.713Z"
+    }
+  },
+  {
+    "model": "user.user",
+    "pk": 1,
+    "fields": {
+      "password": "pbkdf2_sha256$1000000$cEi3LtEJljWk5rqaHh01Z8$nXT2NfgqtuFXZJfZcaL5X44wc7xD/Vs5DGpYCjlp18A=",
+      "last_login": "2026-03-09T15:40:48.700Z",
+      "is_superuser": true,
+      "email": "soni@gmail.com",
+      "first_name": "",
+      "last_name": "",
+      "phone_number": "",
+      "tenant": null,
+      "role": "",
+      "role_id": null,
+      "supervisor_name": "",
+      "supervisor_email": "",
+      "supervisor_mobile": "",
+      "is_active": true,
+      "is_staff": true,
+      "date_joined": "2026-03-09T15:40:25.760Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "axes.accessattempt",
+    "pk": 2,
+    "fields": {
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+      "ip_address": "127.0.0.1",
+      "username": "guptasoni2003@gmail.com",
+      "http_accept": "application/json, text/plain, */*",
+      "path_info": "/api/token/",
+      "attempt_time": "2026-03-10T11:27:11.986Z",
+      "get_data": "",
+      "post_data": "",
+      "failures_since_start": 1
+    }
+  },
+  {
+    "model": "axes.accessattempt",
+    "pk": 3,
+    "fields": {
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+      "ip_address": "127.0.0.1",
+      "username": "soni@gmail.com",
+      "http_accept": "application/json, text/plain, */*",
+      "path_info": "/api/token/",
+      "attempt_time": "2026-03-10T11:27:29.229Z",
+      "get_data": "",
+      "post_data": "",
+      "failures_since_start": 1
+    }
+  },
+  {
+    "model": "axes.accesslog",
+    "pk": 1,
+    "fields": {
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+      "ip_address": "127.0.0.1",
+      "username": "soni@gmail.com",
+      "http_accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+      "path_info": "/admin/login/",
+      "attempt_time": "2026-03-09T15:40:48.692Z",
+      "logout_time": null,
+      "session_hash": "a1d626ec7f993b32c0c33d2620653779c26aab4e9cf9bbe6cfbf5b3a74147b93"
+    }
+  }
+]
